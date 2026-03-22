@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise CI/CD Pipeline</title>
+    <style>
+        body {
+            background-color: #0d1117;
+            color: #c9d1d9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #30363d;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        h2 { margin: 0; color: #58a6ff; }
+        
+        .controls {
+            background: #161b22;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #30363d;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        button {
+            background-color: #238636;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover { background-color: #2ea043; }
+        button:disabled { background-color: #30363d; color: #8b949e; cursor: not-allowed; }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 3fr 1fr;
+            gap: 20px;
+        }
+
+        /* Pipeline Visuals */
+        .pipeline-container {
+            background: #010409;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+        }
+
+        .stage {
+            background: #161b22;
+            border: 2px solid #30363d;
+            border-radius: 8px;
+            padding: 15px;
+            position: relative;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .stage-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .status-badge {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: #30363d;
+            color: #8b949e;
+        }
+        
+        /* Active & Success States */
+        .stage.active { border-color: #58a6ff; box-shadow: 0 0 10px rgba(88,166,255,0.2); }
+        .stage.active .status-badge { background: #1f6feb; color: white; }
+        .stage.success { border-color: #3fb950; }
+        .stage.success .status-badge { background: #238636; color: white; }
+
+        /* Progress Bars */
+        .progress-track {
+            background: #0d1117;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #58a6ff;
+            transition: width 0.2s linear;
+        }
+        .success .progress-fill { background: #3fb950; }
+
+        /* Parallel Testing Grid */
+        .parallel-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .test-box {
+            background: #0d1117;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            text-align: center;
+            border: 1px solid #30363d;
+        }
+
+        /* Canary Routing */
+        .canary-routing {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            margin-top: 15px;
+            padding: 10px;
+            background: #0d1117;
+            border-radius: 6px;
+        }
+        .route { text-align: center; }
+        .route-val { font-size: 20px; font-weight: bold; color: #58a6ff; }
+
+        /* Metrics Panel */
+        .metrics-panel {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        .metric-card { margin-bottom: 20px; }
+        .metric-title { font-size: 13px; color: #8b949e; }
+        .metric-value { font-size: 28px; font-weight: bold; color: #c9d1d9; }
+        .impact { color: #3fb950; font-size: 14px; font-weight: normal; }
+
+        #logs {
+            margin-top: 20px;
+            background: #010409;
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #30363d;
+            height: 120px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+            color: #8b949e;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h2>Enterprise CI/CD Pipeline Overhaul</h2>
+            <small>Jenkins | Docker | Selenium | Cypress | Git</small>
+        </div>
+    </header>
+
+    <div class="controls">
+        <button id="triggerBtn" onclick="runPipeline()">▶ Trigger Deployment Pipeline</button>
+        <span style="color: #8b949e; font-size: 14px; margin-left: 10px;" id="pipelineStatus">Status: Idle</span>
+    </div>
+
+    <div class="dashboard">
+        <div class="pipeline-container">
+            
+            <div class="stage" id="stage-build">
+                <div class="stage-title">
+                    <span>1. Container-Based Build (Docker)</span>
+                    <span class="status-badge" id="badge-build">WAITING</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" id="prog-build"></div></div>
+            </div>
+
+            <div class="stage" id="stage-test">
+                <div class="stage-title">
+                    <span>2. Parallel Test Execution (91% Coverage)</span>
+                    <span class="status-badge" id="badge-test">WAITING</span>
+                </div>
+                <div class="parallel-grid">
+                    <div class="test-box" id="test-unit">Unit Tests (Jest)</div>
+                    <div class="test-box" id="test-api">API Tests (Postman)</div>
+                    <div class="test-box" id="test-e2e">E2E (Selenium/Cypress)</div>
+                </div>
+                <div class="progress-track"><div class="progress-fill" id="prog-test"></div></div>
+            </div>
+
+            <div class="stage" id="stage-sec">
+                <div class="stage-title">
+                    <span>3. Policy-as-Code Security Gate</span>
+                    <span class="status-badge" id="badge-sec">WAITING</span>
+                </div>
+                <div class="progress-track"><div class="progress-fill" id="prog-sec"></div></div>
+            </div>
+
+            <div class="stage" id="stage-deploy">
+                <div class="stage-title">
+                    <span>4. Canary Deployment & Traffic Routing</span>
+                    <span class="status-badge" id="badge-deploy">WAITING</span>
+                </div>
+                <div class="canary-routing">
+                    <div class="route">
+                        <div style="font-size: 12px; color: #8b949e;">Legacy App (v1)</div>
+                        <div class="route-val" style="color: #8b949e;" id="traf-v1">100%</div>
+                    </div>
+                    <div style="color: #30363d; font-size: 24px;">⇄</div>
+                    <div class="route">
+                        <div style="font-size: 12px; color: #3fb950;">New Build (v2)</div>
+                        <div class="route-val" style="color: #3fb950;" id="traf-v2">0%</div>
+                    </div>
+                </div>
+                <div class="progress-track"><div class="progress-fill" id="prog-deploy"></div></div>
+            </div>
+
+        </div>
+
+        <div class="metrics-panel">
+            <div class="metric-card">
+                <div class="metric-title">Deployment Cycle Time</div>
+                <div class="metric-value" id="m-time">3 Weeks</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Test Execution Time</div>
+                <div class="metric-value" id="m-test">4.5 Hrs</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-title">Release Confidence</div>
+                <div class="metric-value">91%</div>
+                <div class="impact">Extensive Automated Coverage</div>
+            </div>
+            
+            <div id="logs">
+                <div>[SYSTEM] Pipeline ready. Awaiting Git Push hook...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+        function log(msg) {
+            const logs = document.getElementById('logs');
+            logs.innerHTML += `<div>[${new Date().toLocaleTimeString()}] ${msg}</div>`;
+            logs.scrollTop = logs.scrollHeight;
+        }
+
+        function setStage(id, status, text) {
+            const el = document.getElementById(`stage-${id}`);
+            const badge = document.getElementById(`badge-${id}`);
+            el.className = `stage ${status}`;
+            badge.innerText = text;
+        }
+
+        async function animateProgress(id, duration) {
+            const bar = document.getElementById(`prog-${id}`);
+            bar.style.transition = `width ${duration}ms linear`;
+            bar.style.width = '100%';
+            await sleep(duration);
+        }
+
+        async function runPipeline() {
+            document.getElementById('triggerBtn').disabled = true;
+            document.getElementById('pipelineStatus').innerText = "Status: Running";
+            document.getElementById('pipelineStatus').style.color = "#58a6ff";
+            
+            // 1. Build
+            log("Git webhook received. Initiating Docker Build...");
+            setStage('build', 'active', 'BUILDING');
+            await animateProgress('build', 2000);
+            setStage('build', 'success', 'PASSED');
+            log("Docker Image created and pushed to registry.");
+
+            // 2. Test
+            log("Initiating highly concurrent test execution...");
+            setStage('test', 'active', 'TESTING');
+            
+            // Simulate parallel testing visually
+            document.getElementById('test-unit').style.borderColor = "#58a6ff";
+            document.getElementById('test-api').style.borderColor = "#58a6ff";
+            document.getElementById('test-e2e').style.borderColor = "#58a6ff";
+            
+            await animateProgress('test', 3000);
+            
+            document.getElementById('test-unit').style.borderColor = "#3fb950";
+            document.getElementById('test-api').style.borderColor = "#3fb950";
+            document.getElementById('test-e2e').style.borderColor = "#3fb950";
+            
+            setStage('test', 'success', 'PASSED');
+            log("All test suites passed. Coverage verified at 91%.");
+
+            // Update Metric
+            document.getElementById('m-test').innerText = "12 Mins";
+            document.getElementById('m-test').style.color = "#3fb950";
+            document.getElementById('m-test').innerHTML += ' <span class="impact">↓ 95% Drop (Parallelized)</span>';
+
+            // 3. Security
+            log("Running Policy-as-Code checks...");
+            setStage('sec', 'active', 'SCANNING');
+            await animateProgress('sec', 1500);
+            setStage('sec', 'success', 'SECURE');
+            log("Vulnerability scan clean. Proceeding to deployment.");
+
+            // 4. Deploy (Canary)
+            log("Initiating Canary Deployment strategy...");
+            setStage('deploy', 'active', 'ROUTING');
+            
+            const bar = document.getElementById('prog-deploy');
+            const v1 = document.getElementById('traf-v1');
+            const v2 = document.getElementById('traf-v2');
+            
+            // Shift traffic gradually
+            const steps = [10, 25, 50, 100];
+            for(let i=0; i<steps.length; i++) {
+                let percent = steps[i];
+                bar.style.width = `${percent}%`;
+                v1.innerText = `${100 - percent}%`;
+                v2.innerText = `${percent}%`;
+                log(`Routing ${percent}% of user traffic to new build...`);
+                await sleep(1000);
+            }
+
+            setStage('deploy', 'success', 'DEPLOYED');
+            
+            // Final Metric Update
+            document.getElementById('m-time').innerText = "2 Days";
+            document.getElementById('m-time').style.color = "#3fb950";
+            document.getElementById('m-time').innerHTML += ' <span class="impact">↓ 3 Wk Reduction</span>';
+            
+            document.getElementById('pipelineStatus').innerText = "Status: Completed Successfully";
+            document.getElementById('pipelineStatus').style.color = "#3fb950";
+            log("PIPELINE COMPLETE. 8 Product Teams synchronized.");
+        }
+    </script>
+</body>
+</html>
